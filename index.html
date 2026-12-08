@@ -1,0 +1,1514 @@
+<!--
+  Speaking Clock & Time Announcer Applet
+  Version: v1.0.0
+  Last Modified: 07/12/2026
+-->
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0B0F17" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Modern mobile-first speaking clock and periodic time announcer web applet." />
+  <title>Speaking Clock • Time Announcer</title>
+
+  <!-- Inline SVG Clock Favicon for Add to Home Screen -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141B2D'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23818CF8' stroke-width='4'/%3E%3Cpath d='M32 18v14l9 6' fill='none' stroke='%23FBBF24' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            base: '#0B0F17',
+            card: '#141B2D',
+            cardHover: '#1A233A',
+            borderSubtle: '#232F4B',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Tabular numbers prevent layout jitter as digits change */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Clean dark custom styling for native time picker and scrollbars */
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85) sepia(0.2) saturate(2) hue-rotate(190deg);
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    /* Subtle pulse animation for active status dot */
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+    .animate-soft-pulse {
+      animation: softPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    /* Remove number input arrows for cleaner mobile display */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+
+<body class="bg-base text-slate-100 font-sans antialiased min-h-screen selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <!-- =========================================================
+       OLED NIGHTSTAND DIM MODE OVERLAY (Pure #000000 Black)
+       ========================================================= -->
+  <div id="oledOverlay"
+       role="button"
+       tabindex="0"
+       aria-label="OLED Dim Mode active. Tap anywhere to exit."
+       class="fixed inset-0 z-50 hidden bg-black flex-col items-center justify-center select-none cursor-pointer p-6">
+    <div id="oledShiftContainer" class="text-center transition-transform duration-700 ease-out">
+      <!-- Status Badge -->
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-neutral-900 text-neutral-600 text-xs font-medium mb-4">
+        <span id="oledActiveDot" class="w-1.5 h-1.5 rounded-full bg-amber-600/70"></span>
+        <span id="oledStateLabel">Announcer Standby</span>
+      </div>
+
+      <!-- Ultra-dim Digital Clock -->
+      <div class="flex items-baseline justify-center gap-2 tabular-nums">
+        <span id="oledClockHM" class="text-6xl sm:text-7xl font-semibold tracking-tight text-neutral-500">12:00</span>
+        <span id="oledClockAmPm" class="text-xl font-medium text-neutral-600">PM</span>
+      </div>
+
+      <!-- Next Announcement Info -->
+      <p id="oledNextText" class="mt-4 text-sm text-neutral-600 tabular-nums">
+        Not running
+      </p>
+
+      <!-- Exit Hint -->
+      <p class="mt-12 text-xs text-neutral-700 tracking-wide uppercase">
+        Tap anywhere to exit Dim Mode
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN APPLICATION SHELL
+       ========================================================= -->
+  <main class="max-w-lg mx-auto px-4 pt-5 pb-12 space-y-4">
+
+    <!-- Top Header Bar -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-400 shadow-sm">
+          <!-- Clock + Sound Wave SVG Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="12" r="8"></circle>
+            <polyline points="11 8 11 12 13.5 14"></polyline>
+            <path d="M21 8.5a6.5 6.5 0 0 1 0 7"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-semibold tracking-tight text-slate-100">Speaking Clock</h1>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800/90 text-slate-400 border border-slate-700/70">v1.0.0</span>
+          </div>
+          <p class="text-xs text-slate-400">Periodic Time Announcer</p>
+        </div>
+      </div>
+
+      <!-- 12h / 24h Format Toggle Pill -->
+      <div class="inline-flex rounded-xl bg-card border border-borderSubtle p-1" role="group" aria-label="Time format">
+        <button id="btn12h" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all min-h-[34px] bg-indigo-500 text-white shadow-sm">
+          12H
+        </button>
+        <button id="btn24h" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all min-h-[34px] text-slate-400 hover:text-slate-200">
+          24H
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-blocking Toast / Notice Banner -->
+    <div id="toastBanner" class="hidden rounded-2xl bg-amber-500/15 border border-amber-400/30 px-4 py-3 text-xs text-amber-200 flex items-center justify-between gap-3 transition-all">
+      <span id="toastMessage">Notice</span>
+      <button id="toastCloseBtn" type="button" class="text-amber-300 hover:text-white font-semibold px-2 py-1 rounded-lg">
+        Dismiss
+      </button>
+    </div>
+
+    <!-- =========================================================
+         HERO DIGITAL CLOCK & LIVE STATUS CARD
+         ========================================================= -->
+    <section class="rounded-3xl bg-card border border-borderSubtle p-6 shadow-xl shadow-black/30 relative overflow-hidden">
+      <!-- Subtle ambient top highlight -->
+      <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-36 bg-indigo-500/10 blur-3xl rounded-full"></div>
+
+      <!-- Wake Lock Live Status Pill -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div id="wakeLockBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-800/90 text-slate-400 border border-slate-700/70">
+          <span id="wakeLockDot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+          <span id="wakeLockText">Screen Wake Lock: Standby</span>
+        </div>
+
+        <span id="currentDateLabel" class="text-xs font-medium text-slate-400">---</span>
+      </div>
+
+      <!-- Hero Time Display -->
+      <div class="text-center py-3">
+        <div class="inline-flex items-baseline justify-center tabular-nums tracking-tight">
+          <span id="heroClockHM" class="text-6xl sm:text-7xl font-bold text-white">12:00</span>
+          <span id="heroClockSec" class="text-2xl sm:text-3xl font-medium text-slate-400 ml-1.5">:00</span>
+          <span id="heroClockAmPm" class="text-lg sm:text-xl font-semibold text-amber-400 ml-2">PM</span>
+        </div>
+      </div>
+
+      <!-- Live Schedule Status Banner -->
+      <div id="liveStatusBox" class="mt-3 rounded-2xl bg-base/70 border border-borderSubtle/80 px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="runningStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+          <div class="truncate">
+            <p id="statusHeadline" class="text-xs sm:text-sm font-medium text-slate-300 truncate">
+              Ready to announce time
+            </p>
+            <p id="statusSubline" class="text-[11px] text-slate-400 tabular-nums truncate">
+              Tap Start below to begin repeating announcements
+            </p>
+          </div>
+        </div>
+
+        <!-- OLED Dim Mode Quick Trigger -->
+        <button id="btnEnterOled" type="button"
+                title="Switch to pure-black OLED Dim Mode"
+                class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700/80 active:scale-[0.98] border border-slate-700 text-xs font-medium text-slate-200 transition min-h-[40px]">
+          <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span>Dim Mode</span>
+        </button>
+      </div>
+
+      <!-- Primary Action Buttons: Start/Stop + Test Voice -->
+      <div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button id="btnToggleStart" type="button"
+                class="sm:col-span-2 min-h-[52px] rounded-2xl bg-indigo-500 hover:bg-indigo-400 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-indigo-500/20 transition flex items-center justify-center gap-2.5 px-5">
+          <svg id="iconStartPlay" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7z"></path>
+          </svg>
+          <svg id="iconStopSquare" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+          </svg>
+          <span id="btnToggleStartLabel">Start Announcer</span>
+        </button>
+
+        <button id="btnTestVoice" type="button"
+                class="min-h-[52px] rounded-2xl bg-slate-800/90 hover:bg-slate-700/90 active:scale-[0.99] border border-slate-700 text-slate-200 font-medium text-sm transition flex items-center justify-center gap-2 px-4">
+          <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <span>Test Voice</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         REPEAT INTERVAL & ALIGNMENT CARD
+         ========================================================= -->
+    <section class="rounded-3xl bg-card border border-borderSubtle p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+          <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          Repeat Interval
+        </h2>
+        <span id="intervalSummaryLabel" class="text-xs font-medium text-indigo-300 tabular-nums">Every 15 min</span>
+      </div>
+
+      <!-- Preset Interval Pill Buttons -->
+      <div class="grid grid-cols-4 sm:grid-cols-7 gap-2" role="group" aria-label="Repeat interval presets">
+        <button type="button" data-interval="1" class="interval-btn min-h-[44px] rounded-xl text-sm font-semibold border transition tabular-nums">1m</button>
+        <button type="button" data-interval="5" class="interval-btn min-h-[44px] rounded-xl text-sm font-semibold border transition tabular-nums">5m</button>
+        <button type="button" data-interval="10" class="interval-btn min-h-[44px] rounded-xl text-sm font-semibold border transition tabular-nums">10m</button>
+        <button type="button" data-interval="15" class="interval-btn min-h-[44px] rounded-xl text-sm font-semibold border transition tabular-nums">15m</button>
+        <button type="button" data-interval="30" class="interval-btn min-h-[44px] rounded-xl text-sm font-semibold border transition tabular-nums">30m</button>
+        <button type="button" data-interval="60" class="interval-btn min-h-[44px] rounded-xl text-sm font-semibold border transition tabular-nums">60m</button>
+        <button type="button" data-interval="custom" class="interval-btn col-span-2 sm:col-span-1 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border transition">Custom</button>
+      </div>
+
+      <!-- Custom Interval Numeric Input (Hidden unless Custom selected) -->
+      <div id="customIntervalBox" class="hidden rounded-2xl bg-base/70 border border-borderSubtle p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <label for="customMinutesInput" class="text-xs font-medium text-slate-200 block">Custom Interval (minutes)</label>
+          <span class="text-[11px] text-slate-400">Choose between 1 and 720 minutes</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="customMinutesInput" type="number" min="1" max="720" value="20" inputmode="numeric"
+                 class="w-24 min-h-[44px] rounded-xl bg-card border border-slate-700 px-3 text-center text-base font-semibold text-white tabular-nums focus:outline-none focus:border-indigo-400" />
+          <span class="text-xs text-slate-400 font-medium">min</span>
+        </div>
+      </div>
+
+      <!-- Alignment Mode Segmented Control -->
+      <div class="space-y-2 pt-1">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-300">Schedule Alignment</span>
+          <span id="alignmentHintText" class="text-[11px] text-slate-400">Speaks on :00, :15, :30, :45</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 rounded-2xl bg-base p-1.5 border border-borderSubtle" role="group" aria-label="Schedule alignment mode">
+          <button id="btnAlignClock" type="button" class="min-h-[42px] rounded-xl text-xs font-semibold transition px-3">
+            Clock-Aligned
+          </button>
+          <button id="btnAlignRelative" type="button" class="min-h-[42px] rounded-xl text-xs font-semibold transition px-3">
+            From Start Tap
+          </button>
+        </div>
+      </div>
+
+      <!-- Speak Immediately on Start Toggle -->
+      <label class="flex items-center justify-between gap-3 pt-1 cursor-pointer select-none min-h-[44px]">
+        <div>
+          <span class="text-sm font-medium text-slate-200 block">Speak immediately on Start</span>
+          <span class="text-xs text-slate-400">Announce current time right when you tap Start</span>
+        </div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input id="chkSpeakOnStart" type="checkbox" class="sr-only peer" checked />
+          <div class="w-12 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-500 transition-colors after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[22px] after:w-[22px] after:transition-all peer-checked:after:translate-x-5"></div>
+        </div>
+      </label>
+    </section>
+
+    <!-- =========================================================
+         AUTO-STOP AT SPECIFIC TIME CARD
+         ========================================================= -->
+    <section class="rounded-3xl bg-card border border-borderSubtle p-5 space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path d="M12 9v4l2 2"></path>
+            <path d="M5 3 2 6"></path>
+            <path d="m22 6-3-3"></path>
+          </svg>
+          <div>
+            <h2 class="text-sm font-semibold text-slate-200">Auto-Stop At Time</h2>
+            <p id="autoStopHelperLabel" class="text-xs text-slate-400">Disabled — runs until manually stopped</p>
+          </div>
+        </div>
+
+        <!-- Toggle Switch -->
+        <label class="relative inline-flex items-center cursor-pointer shrink-0 py-1">
+          <input id="chkAutoStop" type="checkbox" class="sr-only peer" />
+          <span class="sr-only">Enable Auto-Stop At Time</span>
+          <div class="w-12 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 transition-colors after:content-[''] after:absolute after:top-[7px] after:left-[3px] after:bg-white after:rounded-full after:h-[22px] after:w-[22px] after:transition-all peer-checked:after:translate-x-5"></div>
+        </label>
+      </div>
+
+      <!-- Time Picker Row -->
+      <div id="autoStopPickerRow" class="flex items-center justify-between gap-3 rounded-2xl bg-base/70 border border-borderSubtle px-4 py-3 transition-opacity opacity-50">
+        <label for="inputStopTime" class="text-xs font-medium text-slate-300">Stop announcements at</label>
+        <input id="inputStopTime" type="time" value="23:00"
+               class="min-h-[44px] rounded-xl bg-card border border-slate-700 px-3.5 text-base font-semibold text-amber-300 tabular-nums focus:outline-none focus:border-amber-400" />
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VOICE & ANDROID RELIABILITY SETTINGS CARD
+         ========================================================= -->
+    <section class="rounded-3xl bg-card border border-borderSubtle p-5 space-y-4">
+      <h2 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+        <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+          <line x1="12" y1="19" x2="12" y2="23"></line>
+          <line x1="8" y1="23" x2="16" y2="23"></line>
+        </svg>
+        Voice &amp; Android Reliability
+      </h2>
+
+      <!-- Voice Dropdown -->
+      <div class="space-y-1.5">
+        <label for="selectVoice" class="text-xs font-medium text-slate-300 block">Speech Voice</label>
+        <select id="selectVoice"
+                class="w-full min-h-[46px] rounded-xl bg-base border border-borderSubtle px-3.5 text-sm text-slate-200 focus:outline-none focus:border-indigo-400">
+          <option value="">System Default Voice</option>
+        </select>
+      </div>
+
+      <!-- Volume & Speech Rate Controls -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="rounded-2xl bg-base/70 border border-borderSubtle p-3.5">
+          <div class="flex justify-between text-xs mb-2">
+            <label for="rangeVolume" class="font-medium text-slate-300">Speech Volume</label>
+            <span id="valVolume" class="text-slate-400 tabular-nums">100%</span>
+          </div>
+          <input id="rangeVolume" type="range" min="0.2" max="1" step="0.05" value="1"
+                 class="w-full accent-indigo-500 h-2 bg-slate-700 rounded-lg cursor-pointer" />
+        </div>
+
+        <div class="rounded-2xl bg-base/70 border border-borderSubtle p-3.5">
+          <div class="flex justify-between text-xs mb-2">
+            <label for="rangeRate" class="font-medium text-slate-300">Speech Speed</label>
+            <span id="valRate" class="text-slate-400 tabular-nums">1.0x</span>
+          </div>
+          <input id="rangeRate" type="range" min="0.7" max="1.4" step="0.05" value="1"
+                 class="w-full accent-indigo-500 h-2 bg-slate-700 rounded-lg cursor-pointer" />
+        </div>
+      </div>
+
+      <hr class="border-borderSubtle/70" />
+
+      <!-- Bluetooth Pre-Chime Toggle -->
+      <label class="flex items-center justify-between gap-3 cursor-pointer select-none min-h-[44px]">
+        <div>
+          <span class="text-sm font-medium text-slate-200 block">Bluetooth Wake Pre-Chime</span>
+          <span class="text-xs text-slate-400">Soft tone 0.45s before voice prevents clipped words on wireless earbuds</span>
+        </div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input id="chkPreChime" type="checkbox" class="sr-only peer" checked />
+          <div class="w-12 h-7 bg-slate-700 rounded-full peer peer-checked:bg-indigo-500 transition-colors after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[22px] after:w-[22px] after:transition-all peer-checked:after:translate-x-5"></div>
+        </div>
+      </label>
+
+      <!-- Keep Screen Awake (Screen Wake Lock) Toggle -->
+      <label class="flex items-center justify-between gap-3 cursor-pointer select-none min-h-[44px]">
+        <div>
+          <span class="text-sm font-medium text-slate-200 block">Keep Screen Awake (Wake Lock)</span>
+          <span class="text-xs text-slate-400">Prevents Android from sleeping while the announcer is running</span>
+        </div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input id="chkWakeLock" type="checkbox" class="sr-only peer" checked />
+          <div class="w-12 h-7 bg-slate-700 rounded-full peer peer-checked:bg-indigo-500 transition-colors after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[22px] after:w-[22px] after:transition-all peer-checked:after:translate-x-5"></div>
+        </div>
+      </label>
+
+      <!-- Background Audio Keep-Alive (Experimental) Toggle -->
+      <label class="flex items-center justify-between gap-3 cursor-pointer select-none min-h-[44px]">
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm font-medium text-slate-200">Background Audio Keep-Alive</span>
+            <span class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-400/20">Experimental</span>
+          </div>
+          <span class="text-xs text-slate-400 block">Loops silent audio so Brave's Background Play helps keep timers active during brief app switches</span>
+        </div>
+        <div class="relative inline-flex items-center shrink-0">
+          <input id="chkBgAudio" type="checkbox" class="sr-only peer" />
+          <div class="w-12 h-7 bg-slate-700 rounded-full peer peer-checked:bg-indigo-500 transition-colors after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:bg-white after:rounded-full after:h-[22px] after:w-[22px] after:transition-all peer-checked:after:translate-x-5"></div>
+        </div>
+      </label>
+
+      <!-- Friendly Android + Brave Reminder Box -->
+      <div class="rounded-2xl bg-indigo-950/40 border border-indigo-400/20 p-3.5 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+        <p class="font-semibold text-indigo-300 flex items-center gap-1.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          Android &amp; Brave Tip
+        </p>
+        <p class="text-slate-400">
+          Android pauses web speech if the phone screen is locked. For dependable announcements, keep Brave open on-screen with <strong class="text-slate-200">Wake Lock</strong> enabled, and tap <strong class="text-slate-200">Dim Mode</strong> above for a pure-black nightstand display. Make sure your phone's <strong class="text-slate-200">Media volume</strong> is turned up.
+        </p>
+      </div>
+    </section>
+
+    <!-- Footer with Version Badge -->
+    <footer class="pt-2 pb-6 text-center text-xs text-slate-500 space-y-1">
+      <p>Speaking Clock &amp; Time Announcer • <span class="text-slate-400 font-medium">v1.0.0</span></p>
+      <p>Works offline via device Text-to-Speech • Hosted over HTTPS for Wake Lock</p>
+    </footer>
+
+  </main>
+
+  <!-- =========================================================
+       APPLICATION JAVASCRIPT
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         1. STATE & PERSISTENT SETTINGS
+         --------------------------------------------------------- */
+      const STORAGE_KEY = 'speaking_clock_prefs_v1';
+
+      const state = {
+        // User preferences (persisted)
+        use24Hour: false,
+        intervalPreset: '15',      // '1', '5', '10', '15', '30', '60', or 'custom'
+        customMinutes: 20,         // 1..720
+        alignMode: 'clock',        // 'clock' | 'relative'
+        speakOnStart: true,
+        autoStopEnabled: false,
+        autoStopTimeStr: '23:00',  // 'HH:MM' (24-hour format from <input type="time">)
+        voiceURI: '',
+        volume: 1.0,
+        rate: 1.0,
+        preChime: true,
+        wakeLockEnabled: true,
+        bgAudioEnabled: false,
+
+        // Runtime state (not persisted)
+        isRunning: false,
+        startTimestamp: null,
+        nextAnnouncementTs: null,
+        autoStopTargetTs: null,
+        oledMode: false,
+        lastOledShiftMinute: -1
+      };
+
+      // Global reference prevents Android Chromium from garbage-collecting active speech mid-sentence
+      window.__activeTimeUtterance = null;
+
+      let speechTimeoutId = null;
+      let audioCtx = null;
+      let wakeLockSentinel = null;
+      let silentAudioEl = null;
+
+      /* ---------------------------------------------------------
+         2. DOM ELEMENT REFERENCES
+         --------------------------------------------------------- */
+      const el = {
+        btn12h: document.getElementById('btn12h'),
+        btn24h: document.getElementById('btn24h'),
+        toastBanner: document.getElementById('toastBanner'),
+        toastMessage: document.getElementById('toastMessage'),
+        toastCloseBtn: document.getElementById('toastCloseBtn'),
+
+        wakeLockBadge: document.getElementById('wakeLockBadge'),
+        wakeLockDot: document.getElementById('wakeLockDot'),
+        wakeLockText: document.getElementById('wakeLockText'),
+        currentDateLabel: document.getElementById('currentDateLabel'),
+
+        heroClockHM: document.getElementById('heroClockHM'),
+        heroClockSec: document.getElementById('heroClockSec'),
+        heroClockAmPm: document.getElementById('heroClockAmPm'),
+
+        runningStatusDot: document.getElementById('runningStatusDot'),
+        statusHeadline: document.getElementById('statusHeadline'),
+        statusSubline: document.getElementById('statusSubline'),
+
+        btnEnterOled: document.getElementById('btnEnterOled'),
+        oledOverlay: document.getElementById('oledOverlay'),
+        oledShiftContainer: document.getElementById('oledShiftContainer'),
+        oledActiveDot: document.getElementById('oledActiveDot'),
+        oledStateLabel: document.getElementById('oledStateLabel'),
+        oledClockHM: document.getElementById('oledClockHM'),
+        oledClockAmPm: document.getElementById('oledClockAmPm'),
+        oledNextText: document.getElementById('oledNextText'),
+
+        btnToggleStart: document.getElementById('btnToggleStart'),
+        btnToggleStartLabel: document.getElementById('btnToggleStartLabel'),
+        iconStartPlay: document.getElementById('iconStartPlay'),
+        iconStopSquare: document.getElementById('iconStopSquare'),
+        btnTestVoice: document.getElementById('btnTestVoice'),
+
+        intervalBtns: document.querySelectorAll('.interval-btn'),
+        intervalSummaryLabel: document.getElementById('intervalSummaryLabel'),
+        customIntervalBox: document.getElementById('customIntervalBox'),
+        customMinutesInput: document.getElementById('customMinutesInput'),
+
+        btnAlignClock: document.getElementById('btnAlignClock'),
+        btnAlignRelative: document.getElementById('btnAlignRelative'),
+        alignmentHintText: document.getElementById('alignmentHintText'),
+        chkSpeakOnStart: document.getElementById('chkSpeakOnStart'),
+
+        chkAutoStop: document.getElementById('chkAutoStop'),
+        autoStopHelperLabel: document.getElementById('autoStopHelperLabel'),
+        autoStopPickerRow: document.getElementById('autoStopPickerRow'),
+        inputStopTime: document.getElementById('inputStopTime'),
+
+        selectVoice: document.getElementById('selectVoice'),
+        rangeVolume: document.getElementById('rangeVolume'),
+        valVolume: document.getElementById('valVolume'),
+        rangeRate: document.getElementById('rangeRate'),
+        valRate: document.getElementById('valRate'),
+
+        chkPreChime: document.getElementById('chkPreChime'),
+        chkWakeLock: document.getElementById('chkWakeLock'),
+        chkBgAudio: document.getElementById('chkBgAudio')
+      };
+
+      /* ---------------------------------------------------------
+         3. LOCAL STORAGE LOAD / SAVE
+         --------------------------------------------------------- */
+      function loadPreferences() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (typeof saved.use24Hour === 'boolean') state.use24Hour = saved.use24Hour;
+          if (typeof saved.intervalPreset === 'string') state.intervalPreset = saved.intervalPreset;
+          if (typeof saved.customMinutes === 'number') state.customMinutes = clampMinutes(saved.customMinutes);
+          if (saved.alignMode === 'clock' || saved.alignMode === 'relative') state.alignMode = saved.alignMode;
+          if (typeof saved.speakOnStart === 'boolean') state.speakOnStart = saved.speakOnStart;
+          if (typeof saved.autoStopEnabled === 'boolean') state.autoStopEnabled = saved.autoStopEnabled;
+          if (typeof saved.autoStopTimeStr === 'string' && /^\d{2}:\d{2}$/.test(saved.autoStopTimeStr)) {
+            state.autoStopTimeStr = saved.autoStopTimeStr;
+          }
+          if (typeof saved.voiceURI === 'string') state.voiceURI = saved.voiceURI;
+          if (typeof saved.volume === 'number') state.volume = Math.min(1, Math.max(0.2, saved.volume));
+          if (typeof saved.rate === 'number') state.rate = Math.min(1.4, Math.max(0.7, saved.rate));
+          if (typeof saved.preChime === 'boolean') state.preChime = saved.preChime;
+          if (typeof saved.wakeLockEnabled === 'boolean') state.wakeLockEnabled = saved.wakeLockEnabled;
+          if (typeof saved.bgAudioEnabled === 'boolean') state.bgAudioEnabled = saved.bgAudioEnabled;
+        } catch (err) {
+          console.warn('Could not load saved preferences:', err);
+        }
+      }
+
+      function savePreferences() {
+        try {
+          const payload = {
+            use24Hour: state.use24Hour,
+            intervalPreset: state.intervalPreset,
+            customMinutes: state.customMinutes,
+            alignMode: state.alignMode,
+            speakOnStart: state.speakOnStart,
+            autoStopEnabled: state.autoStopEnabled,
+            autoStopTimeStr: state.autoStopTimeStr,
+            voiceURI: state.voiceURI,
+            volume: state.volume,
+            rate: state.rate,
+            preChime: state.preChime,
+            wakeLockEnabled: state.wakeLockEnabled,
+            bgAudioEnabled: state.bgAudioEnabled
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          console.warn('Could not save preferences:', err);
+        }
+      }
+
+      function clampMinutes(val) {
+        const n = parseInt(val, 10);
+        if (isNaN(n) || n < 1) return 1;
+        if (n > 720) return 720;
+        return n;
+      }
+
+      function getActiveIntervalMinutes() {
+        if (state.intervalPreset === 'custom') {
+          return clampMinutes(state.customMinutes);
+        }
+        return clampMinutes(parseInt(state.intervalPreset, 10) || 15);
+      }
+
+      /* ---------------------------------------------------------
+         4. TOAST BANNER (NO alert() OR confirm())
+         --------------------------------------------------------- */
+      function showToast(msg) {
+        el.toastMessage.textContent = msg;
+        el.toastBanner.classList.remove('hidden');
+      }
+
+      function hideToast() {
+        el.toastBanner.classList.add('hidden');
+      }
+
+      /* ---------------------------------------------------------
+         5. TIME FORMATTING (DISPLAY & SPOKEN TIME OF DAY)
+         --------------------------------------------------------- */
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      /**
+       * Formats a Date object for crisp UI display (e.g. "8:30 PM" or "20:30")
+       */
+      function formatClockShort(dateObj) {
+        const h24 = dateObj.getHours();
+        const m = pad2(dateObj.getMinutes());
+        if (state.use24Hour) {
+          return `${pad2(h24)}:${m}`;
+        }
+        const period = h24 >= 12 ? 'PM' : 'AM';
+        const h12 = h24 % 12 || 12;
+        return `${h12}:${m} ${period}`;
+      }
+
+      /**
+       * Builds ONLY the current time of day string for SpeechSynthesis.
+       * Example (12h): "8:30 PM" or "8:05 PM"
+       * Example (24h): "20:30" or "08:05"
+       */
+      function buildSpokenTimeString(dateObj) {
+        const h24 = dateObj.getHours();
+        const min = dateObj.getMinutes();
+        const minPadded = pad2(min);
+
+        if (state.use24Hour) {
+          return `${pad2(h24)}:${minPadded}`;
+        }
+        const period = h24 >= 12 ? 'PM' : 'AM';
+        const h12 = h24 % 12 || 12;
+        return `${h12}:${minPadded} ${period}`;
+      }
+
+      /* ---------------------------------------------------------
+         6. WEB AUDIO API PRE-CHIME & SPEECH SYNTHESIS
+         --------------------------------------------------------- */
+      function ensureAudioContext() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      /**
+       * Soft, pleasant two-note sine chime (wakes idle Bluetooth earbuds gently)
+       */
+      function playSoftPreChime() {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);          // D5
+          osc.frequency.setValueAtTime(880.0, now + 0.11);    // A5
+
+          const peakGain = Math.min(0.18, state.volume * 0.18);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.30);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } catch (err) {
+          console.warn('Pre-chime skipped:', err);
+        }
+      }
+
+      /**
+       * Populates available SpeechSynthesis voices safely across Android Chromium
+       */
+      function populateVoices() {
+        if (!('speechSynthesis' in window)) {
+          showToast('Web Speech API is not supported in this browser.');
+          return;
+        }
+        const voices = window.speechSynthesis.getVoices() || [];
+        const currentSelection = state.voiceURI;
+
+        // Clear existing options except System Default
+        el.selectVoice.innerHTML = '<option value="">System Default Voice</option>';
+
+        voices.forEach((v) => {
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${v.name} (${v.lang})${v.default ? ' • Default' : ''}`;
+          el.selectVoice.appendChild(opt);
+        });
+
+        // Restore saved voice if present on this device
+        if (currentSelection && voices.some((v) => v.voiceURI === currentSelection)) {
+          el.selectVoice.value = currentSelection;
+        } else {
+          el.selectVoice.value = '';
+        }
+      }
+
+      /**
+       * Announces ONLY the current time of day.
+       * Includes Android Chromium workarounds:
+       * - speechSynthesis.cancel() + 60ms delay so TTS queue never deadlocks
+       * - Stores utterance on window.__activeTimeUtterance to prevent premature GC
+       */
+      function announceCurrentTime(referenceDate) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Speech synthesis is unavailable on this device.');
+          return;
+        }
+
+        if (speechTimeoutId) {
+          clearTimeout(speechTimeoutId);
+          speechTimeoutId = null;
+        }
+
+        const speakAction = () => {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (e) { /* ignore */ }
+
+          speechTimeoutId = setTimeout(() => {
+            try {
+              const targetDate = referenceDate || new Date();
+              const timeText = buildSpokenTimeString(targetDate);
+              const utterance = new SpeechSynthesisUtterance(timeText);
+
+              // Apply chosen voice if available
+              if (state.voiceURI) {
+                const voices = window.speechSynthesis.getVoices() || [];
+                const matched = voices.find((v) => v.voiceURI === state.voiceURI);
+                if (matched) utterance.voice = matched;
+              }
+
+              utterance.volume = state.volume;
+              utterance.rate = state.rate;
+              utterance.pitch = 1.0;
+
+              // Hold global reference until finished
+              window.__activeTimeUtterance = utterance;
+              utterance.onend = function () {
+                window.__activeTimeUtterance = null;
+              };
+              utterance.onerror = function () {
+                window.__activeTimeUtterance = null;
+              };
+
+              window.speechSynthesis.speak(utterance);
+            } catch (err) {
+              console.warn('Speech synthesis error:', err);
+            }
+          }, 60);
+        };
+
+        if (state.preChime) {
+          playSoftPreChime();
+          speechTimeoutId = setTimeout(speakAction, 450);
+        } else {
+          speakAction();
+        }
+      }
+
+      /* ---------------------------------------------------------
+         7. DRIFT-FREE SCHEDULING & AUTO-STOP CALCULATIONS
+         --------------------------------------------------------- */
+      /**
+       * Computes the next future announcement timestamp (in ms) strictly > fromMs.
+       */
+      function computeNextAnnouncementTimestamp(fromMs) {
+        const intervalMin = getActiveIntervalMinutes();
+        const intervalMs = intervalMin * 60 * 1000;
+
+        if (state.alignMode === 'relative') {
+          const anchor = state.startTimestamp || fromMs;
+          if (fromMs < anchor) return anchor;
+          const elapsed = fromMs - anchor;
+          const steps = Math.floor(elapsed / intervalMs) + 1;
+          return anchor + steps * intervalMs;
+        }
+
+        // Clock-Aligned Mode:
+        // Aligns to clean wall-clock boundaries anchored to local midnight (00:00:00.000).
+        // For example:
+        //  - 15m -> :00, :15, :30, :45 of every hour
+        //  - 5m  -> multiples of 5 min at :00 seconds
+        //  - 60m -> top of every hour (:00)
+        //  - Any custom N min -> clean multiples of N minutes since local midnight
+        const d = new Date(fromMs);
+        const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0).getTime();
+        const sinceMidnight = fromMs - midnight;
+        const nextSlotIndex = Math.floor(sinceMidnight / intervalMs) + 1;
+        return midnight + nextSlotIndex * intervalMs;
+      }
+
+      /**
+       * Computes the target Auto-Stop timestamp from state.autoStopTimeStr ("HH:MM").
+       * Smart wrap-around: if chosen HH:MM is <= reference time, schedules for tomorrow.
+       */
+      function computeAutoStopTimestamp(fromMs) {
+        if (!state.autoStopEnabled || !state.autoStopTimeStr) return null;
+        const parts = state.autoStopTimeStr.split(':');
+        if (parts.length !== 2) return null;
+
+        const stopH = parseInt(parts[0], 10);
+        const stopM = parseInt(parts[1], 10);
+        if (isNaN(stopH) || isNaN(stopM)) return null;
+
+        const nowDate = new Date(fromMs);
+        const candidate = new Date(
+          nowDate.getFullYear(),
+          nowDate.getMonth(),
+          nowDate.getDate(),
+          stopH,
+          stopM,
+          0,
+          0
+        );
+
+        if (candidate.getTime() <= fromMs) {
+          candidate.setDate(candidate.getDate() + 1);
+        }
+        return candidate.getTime();
+      }
+
+      function updateAutoStopHelperUI() {
+        if (!state.autoStopEnabled) {
+          el.autoStopHelperLabel.textContent = 'Disabled — runs until manually stopped';
+          el.autoStopPickerRow.classList.add('opacity-50');
+          return;
+        }
+
+        el.autoStopPickerRow.classList.remove('opacity-50');
+        const refTs = state.isRunning && state.autoStopTargetTs
+          ? state.autoStopTargetTs
+          : computeAutoStopTimestamp(Date.now());
+
+        if (!refTs) {
+          el.autoStopHelperLabel.textContent = 'Select a valid stop time';
+          return;
+        }
+
+        const now = new Date();
+        const target = new Date(refTs);
+        const isToday =
+          now.getFullYear() === target.getFullYear() &&
+          now.getMonth() === target.getMonth() &&
+          now.getDate() === target.getDate();
+
+        const dayWord = isToday ? 'today' : 'tomorrow';
+        el.autoStopHelperLabel.textContent = `Stops ${dayWord} at ${formatClockShort(target)}`;
+      }
+
+      /* ---------------------------------------------------------
+         8. SCREEN WAKE LOCK API (HTTPS) & SILENT AUDIO KEEP-ALIVE
+         --------------------------------------------------------- */
+      function updateWakeLockBadge(statusType, customLabel) {
+        // statusType: 'active' | 'standby' | 'unsupported'
+        if (statusType === 'active') {
+          el.wakeLockBadge.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+          el.wakeLockDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-soft-pulse';
+          el.wakeLockText.textContent = customLabel || 'Screen Wake Lock: Active';
+        } else if (statusType === 'unsupported') {
+          el.wakeLockBadge.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-400/30';
+          el.wakeLockDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+          el.wakeLockText.textContent = customLabel || 'Wake Lock: Requires HTTPS / Unsupported';
+        } else {
+          el.wakeLockBadge.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-800/90 text-slate-400 border border-slate-700/70';
+          el.wakeLockDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+          el.wakeLockText.textContent = customLabel || 'Screen Wake Lock: Standby';
+        }
+      }
+
+      async function requestScreenWakeLock() {
+        if (!state.wakeLockEnabled || !state.isRunning) {
+          await releaseScreenWakeLock();
+          return;
+        }
+
+        if (!('wakeLock' in navigator) || !window.isSecureContext) {
+          updateWakeLockBadge('unsupported', 'Wake Lock: Requires HTTPS / Unsupported');
+          return;
+        }
+
+        try {
+          if (wakeLockSentinel && !wakeLockSentinel.released) {
+            updateWakeLockBadge('active');
+            return;
+          }
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          updateWakeLockBadge('active');
+
+          wakeLockSentinel.addEventListener('release', () => {
+            if (!state.isRunning || !state.wakeLockEnabled) {
+              updateWakeLockBadge('standby');
+            }
+          });
+        } catch (err) {
+          updateWakeLockBadge('standby', 'Screen Wake Lock: Paused (Tab Backgrounded)');
+        }
+      }
+
+      async function releaseScreenWakeLock() {
+        try {
+          if (wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+          }
+        } catch (e) { /* ignore */ }
+
+        if (!('wakeLock' in navigator) || !window.isSecureContext) {
+          updateWakeLockBadge('unsupported');
+        } else {
+          updateWakeLockBadge('standby');
+        }
+      }
+
+      // Re-acquire Wake Lock automatically whenever returning to Brave while running
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.isRunning && state.wakeLockEnabled) {
+          requestScreenWakeLock();
+        }
+      });
+
+      /**
+       * Generates a tiny 1-second silent PCM WAV Blob URL in-memory (no external files)
+       * for optional Background Audio Keep-Alive + MediaSession controls.
+       */
+      function createSilentWavUrl() {
+        const sampleRate = 8000;
+        const numSamples = sampleRate; // 1 second
+        const buffer = new ArrayBuffer(44 + numSamples * 2);
+        const view = new DataView(buffer);
+
+        function writeStr(offset, str) {
+          for (let i = 0; i < str.length; i++) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        }
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + numSamples * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);   // PCM chunk size
+        view.setUint16(20, 1, true);    // PCM format
+        view.setUint16(22, 1, true);    // Mono
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, numSamples * 2, true);
+        // Samples remain zeroed (pure silence)
+
+        const blob = new Blob([buffer], { type: 'audio/wav' });
+        return URL.createObjectURL(blob);
+      }
+
+      function startBackgroundAudioKeepAlive() {
+        if (!state.bgAudioEnabled || !state.isRunning) return;
+        try {
+          if (!silentAudioEl) {
+            silentAudioEl = new Audio(createSilentWavUrl());
+            silentAudioEl.loop = true;
+            silentAudioEl.volume = 0.01;
+          }
+          silentAudioEl.play().catch(() => {});
+
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: 'Time Announcer Active',
+              artist: 'Speaking Clock',
+              album: `Every ${getActiveIntervalMinutes()} min`
+            });
+            navigator.mediaSession.setActionHandler('pause', () => stopAnnouncer('Stopped from media controls'));
+            navigator.mediaSession.setActionHandler('stop', () => stopAnnouncer('Stopped from media controls'));
+          }
+        } catch (err) {
+          console.warn('Silent audio keep-alive unavailable:', err);
+        }
+      }
+
+      function stopBackgroundAudioKeepAlive() {
+        try {
+          if (silentAudioEl) {
+            silentAudioEl.pause();
+            silentAudioEl.currentTime = 0;
+          }
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = 'none';
+          }
+        } catch (e) { /* ignore */ }
+      }
+
+      /* ---------------------------------------------------------
+         9. START / STOP ANNOUNCER CONTROLS
+         --------------------------------------------------------- */
+      function startAnnouncer() {
+        const nowMs = Date.now();
+        state.isRunning = true;
+        state.startTimestamp = nowMs;
+        state.nextAnnouncementTs = computeNextAnnouncementTimestamp(nowMs);
+        state.autoStopTargetTs = state.autoStopEnabled ? computeAutoStopTimestamp(nowMs) : null;
+
+        // Unlock audio context & speech engine right inside the user tap gesture
+        ensureAudioContext();
+
+        if (state.speakOnStart) {
+          announceCurrentTime(new Date(nowMs));
+        } else if ('speechSynthesis' in window) {
+          // Unlock mobile speech synthesis silently if immediate speech is turned off
+          try {
+            const unlockUtt = new SpeechSynthesisUtterance('');
+            unlockUtt.volume = 0;
+            window.speechSynthesis.speak(unlockUtt);
+          } catch (e) { /* ignore */ }
+        }
+
+        requestScreenWakeLock();
+        startBackgroundAudioKeepAlive();
+        syncControlsUI();
+        tickLoop();
+      }
+
+      function stopAnnouncer(customReason) {
+        state.isRunning = false;
+        state.startTimestamp = null;
+        state.nextAnnouncementTs = null;
+        state.autoStopTargetTs = null;
+
+        if (speechTimeoutId) {
+          clearTimeout(speechTimeoutId);
+          speechTimeoutId = null;
+        }
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+        }
+
+        releaseScreenWakeLock();
+        stopBackgroundAudioKeepAlive();
+        syncControlsUI();
+
+        if (customReason) {
+          el.statusHeadline.textContent = customReason;
+          el.statusSubline.textContent = 'Tap Start below to begin repeating announcements';
+          el.oledNextText.textContent = customReason;
+        }
+      }
+
+      /* ---------------------------------------------------------
+         10. DRIFT-FREE 500ms SYSTEM CLOCK HEARTBEAT LOOP
+         --------------------------------------------------------- */
+      function formatCountdown(msRemaining) {
+        const totalSec = Math.max(0, Math.ceil(msRemaining / 1000));
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        if (hrs > 0) {
+          return `${hrs}h ${mins}m ${pad2(secs)}s`;
+        }
+        if (mins > 0) {
+          return `${mins}m ${pad2(secs)}s`;
+        }
+        return `${secs}s`;
+      }
+
+      function tickLoop() {
+        const nowMs = Date.now();
+        const nowDate = new Date(nowMs);
+
+        // 1. Update Hero Digital Clock & OLED Clock
+        const h24 = nowDate.getHours();
+        const mStr = pad2(nowDate.getMinutes());
+        const sStr = ':' + pad2(nowDate.getSeconds());
+
+        if (state.use24Hour) {
+          const hm24 = `${pad2(h24)}:${mStr}`;
+          el.heroClockHM.textContent = hm24;
+          el.heroClockAmPm.classList.add('hidden');
+          el.oledClockHM.textContent = hm24;
+          el.oledClockAmPm.classList.add('hidden');
+        } else {
+          const period = h24 >= 12 ? 'PM' : 'AM';
+          const h12 = h24 % 12 || 12;
+          const hm12 = `${h12}:${mStr}`;
+          el.heroClockHM.textContent = hm12;
+          el.heroClockAmPm.textContent = period;
+          el.heroClockAmPm.classList.remove('hidden');
+          el.oledClockHM.textContent = hm12;
+          el.oledClockAmPm.textContent = period;
+          el.oledClockAmPm.classList.remove('hidden');
+        }
+        el.heroClockSec.textContent = sStr;
+
+        // Date header (uses device's local locale automatically, no hardcoded location)
+        el.currentDateLabel.textContent = nowDate.toLocaleDateString(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric'
+        });
+
+        // Subtle 1-2px OLED burn-in pixel shift once per minute when Dim Mode is open
+        if (state.oledMode && nowDate.getMinutes() !== state.lastOledShiftMinute) {
+          state.lastOledShiftMinute = nowDate.getMinutes();
+          const dx = (nowDate.getMinutes() % 3) - 1; // -1, 0, or +1 px
+          const dy = ((Math.floor(nowDate.getMinutes() / 3)) % 3) - 1;
+          el.oledShiftContainer.style.transform = `translate(${dx * 2}px, ${dy * 2}px)`;
+        }
+
+        // 2. Active Announcer Scheduling & Auto-Stop Check
+        if (state.isRunning) {
+          const stopReached = state.autoStopEnabled && state.autoStopTargetTs && nowMs >= state.autoStopTargetTs;
+          const announceReached = state.nextAnnouncementTs && nowMs >= state.nextAnnouncementTs;
+
+          if (stopReached) {
+            // If an announcement falls right on the exact stop timestamp (within 1.5s),
+            // speak that final scheduled announcement cleanly and disarm immediately.
+            const stopDate = new Date(state.autoStopTargetTs);
+            if (announceReached && Math.abs(state.autoStopTargetTs - state.nextAnnouncementTs) <= 1500) {
+              // Stop without cancelling the final utterance we are about to trigger
+              state.isRunning = false;
+              state.startTimestamp = null;
+              state.nextAnnouncementTs = null;
+              state.autoStopTargetTs = null;
+              releaseScreenWakeLock();
+              stopBackgroundAudioKeepAlive();
+              syncControlsUI();
+
+              announceCurrentTime(nowDate);
+              const msg = `Auto-stopped at ${formatClockShort(stopDate)}`;
+              el.statusHeadline.textContent = msg;
+              el.statusSubline.textContent = 'Final scheduled time announced';
+              el.oledNextText.textContent = msg;
+              return;
+            }
+
+            stopAnnouncer(`Auto-stopped at ${formatClockShort(stopDate)}`);
+            return;
+          }
+
+          if (announceReached) {
+            // Even if the tab was suspended across multiple missed intervals,
+            // speak the current time ONCE and compute the next future interval cleanly.
+            announceCurrentTime(nowDate);
+            state.nextAnnouncementTs = computeNextAnnouncementTimestamp(nowMs);
+          }
+
+          // Update live countdown UI
+          if (state.nextAnnouncementTs) {
+            const nextDate = new Date(state.nextAnnouncementTs);
+            const nextFormatted = formatClockShort(nextDate);
+            const remainingStr = formatCountdown(state.nextAnnouncementTs - nowMs);
+            const lineText = `Next announcement at ${nextFormatted} (in ${remainingStr})`;
+
+            el.statusHeadline.textContent = lineText;
+            if (state.autoStopEnabled && state.autoStopTargetTs) {
+              el.statusSubline.textContent = `Every ${getActiveIntervalMinutes()}m • Auto-stops at ${formatClockShort(new Date(state.autoStopTargetTs))}`;
+            } else {
+              el.statusSubline.textContent = `Repeating every ${getActiveIntervalMinutes()} min (${state.alignMode === 'clock' ? 'Clock-aligned' : 'From Start'})`;
+            }
+
+            el.oledStateLabel.textContent = 'Announcer Active';
+            el.oledActiveDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500/80';
+            el.oledNextText.textContent = lineText;
+          }
+        }
+      }
+
+      /* ---------------------------------------------------------
+         11. UI SYNCHRONIZATION & EVENT HANDLERS
+         --------------------------------------------------------- */
+      function getClockAlignmentHint(mins) {
+        if (state.alignMode === 'relative') {
+          return `Every ${mins}m from when Start is tapped`;
+        }
+        if (mins === 15) return 'Speaks on :00, :15, :30, :45';
+        if (mins === 30) return 'Speaks on :00 and :30';
+        if (mins === 60) return 'Speaks at the top of every hour (:00)';
+        if (mins === 1) return 'Speaks at :00 seconds of every minute';
+        if (60 % mins === 0) return `Speaks at clean ${mins}-min marks of the hour`;
+        return `Aligned to ${mins}-min intervals from midnight`;
+      }
+
+      function syncControlsUI() {
+        // 12H / 24H toggle buttons
+        if (state.use24Hour) {
+          el.btn24h.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all min-h-[34px] bg-indigo-500 text-white shadow-sm';
+          el.btn12h.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all min-h-[34px] text-slate-400 hover:text-slate-200';
+        } else {
+          el.btn12h.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all min-h-[34px] bg-indigo-500 text-white shadow-sm';
+          el.btn24h.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all min-h-[34px] text-slate-400 hover:text-slate-200';
+        }
+
+        // Preset interval buttons
+        const activeMins = getActiveIntervalMinutes();
+        el.intervalSummaryLabel.textContent = `Every ${activeMins} min`;
+
+        el.intervalBtns.forEach((btn) => {
+          const val = btn.getAttribute('data-interval');
+          const isSelected = val === state.intervalPreset;
+          const spanCols = val === 'custom' ? 'col-span-2 sm:col-span-1 ' : '';
+          if (isSelected) {
+            btn.className = `interval-btn ${spanCols}min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border transition tabular-nums bg-indigo-500 border-indigo-400 text-white shadow-md shadow-indigo-500/20`;
+          } else {
+            btn.className = `interval-btn ${spanCols}min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border transition tabular-nums bg-base/80 border-borderSubtle text-slate-300 hover:border-slate-600 hover:text-white`;
+          }
+        });
+
+        if (state.intervalPreset === 'custom') {
+          el.customIntervalBox.classList.remove('hidden');
+        } else {
+          el.customIntervalBox.classList.add('hidden');
+        }
+        el.customMinutesInput.value = state.customMinutes;
+
+        // Alignment buttons
+        if (state.alignMode === 'clock') {
+          el.btnAlignClock.className = 'min-h-[42px] rounded-xl text-xs font-semibold transition px-3 bg-indigo-500 text-white shadow-sm';
+          el.btnAlignRelative.className = 'min-h-[42px] rounded-xl text-xs font-semibold transition px-3 text-slate-400 hover:text-slate-200';
+        } else {
+          el.btnAlignRelative.className = 'min-h-[42px] rounded-xl text-xs font-semibold transition px-3 bg-indigo-500 text-white shadow-sm';
+          el.btnAlignClock.className = 'min-h-[42px] rounded-xl text-xs font-semibold transition px-3 text-slate-400 hover:text-slate-200';
+        }
+        el.alignmentHintText.textContent = getClockAlignmentHint(activeMins);
+
+        // Checkboxes & inputs
+        el.chkSpeakOnStart.checked = state.speakOnStart;
+        el.chkAutoStop.checked = state.autoStopEnabled;
+        el.inputStopTime.value = state.autoStopTimeStr;
+        updateAutoStopHelperUI();
+
+        el.rangeVolume.value = state.volume;
+        el.valVolume.textContent = `${Math.round(state.volume * 100)}%`;
+        el.rangeRate.value = state.rate;
+        el.valRate.textContent = `${state.rate.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}x`;
+
+        el.chkPreChime.checked = state.preChime;
+        el.chkWakeLock.checked = state.wakeLockEnabled;
+        el.chkBgAudio.checked = state.bgAudioEnabled;
+
+        // Running vs Stopped UI state
+        if (state.isRunning) {
+          el.btnToggleStart.className =
+            'sm:col-span-2 min-h-[52px] rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-rose-600/25 transition flex items-center justify-center gap-2.5 px-5';
+          el.btnToggleStartLabel.textContent = 'Stop Announcer';
+          el.iconStartPlay.classList.add('hidden');
+          el.iconStopSquare.classList.remove('hidden');
+          el.runningStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-soft-pulse shrink-0';
+        } else {
+          el.btnToggleStart.className =
+            'sm:col-span-2 min-h-[52px] rounded-2xl bg-indigo-500 hover:bg-indigo-400 active:scale-[0.99] text-white font-semibold text-base shadow-lg shadow-indigo-500/20 transition flex items-center justify-center gap-2.5 px-5';
+          el.btnToggleStartLabel.textContent = 'Start Announcer';
+          el.iconStartPlay.classList.remove('hidden');
+          el.iconStopSquare.classList.add('hidden');
+          el.runningStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0';
+          el.statusHeadline.textContent = 'Ready to announce time';
+          el.statusSubline.textContent = 'Tap Start below to begin repeating announcements';
+          el.oledStateLabel.textContent = 'Announcer Standby';
+          el.oledActiveDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-600/70';
+          el.oledNextText.textContent = 'Not running';
+        }
+      }
+
+      function rescheduleIfRunning() {
+        if (!state.isRunning) return;
+        const nowMs = Date.now();
+        state.nextAnnouncementTs = computeNextAnnouncementTimestamp(nowMs);
+        tickLoop();
+      }
+
+      function bindEvents() {
+        el.toastCloseBtn.addEventListener('click', hideToast);
+
+        // 12H / 24H toggle
+        el.btn12h.addEventListener('click', () => {
+          state.use24Hour = false;
+          savePreferences();
+          syncControlsUI();
+          tickLoop();
+        });
+        el.btn24h.addEventListener('click', () => {
+          state.use24Hour = true;
+          savePreferences();
+          syncControlsUI();
+          tickLoop();
+        });
+
+        // Start / Stop button
+        el.btnToggleStart.addEventListener('click', () => {
+          if (state.isRunning) {
+            stopAnnouncer();
+          } else {
+            startAnnouncer();
+          }
+        });
+
+        // Test Voice button
+        el.btnTestVoice.addEventListener('click', () => {
+          ensureAudioContext();
+          announceCurrentTime(new Date());
+        });
+
+        // OLED Dim Mode enter / exit
+        el.btnEnterOled.addEventListener('click', () => {
+          state.oledMode = true;
+          el.oledOverlay.classList.remove('hidden');
+          el.oledOverlay.classList.add('flex');
+          tickLoop();
+        });
+
+        const exitOled = () => {
+          state.oledMode = false;
+          el.oledOverlay.classList.add('hidden');
+          el.oledOverlay.classList.remove('flex');
+        };
+        el.oledOverlay.addEventListener('click', exitOled);
+        el.oledOverlay.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            exitOled();
+          }
+        });
+
+        // Preset interval buttons
+        el.intervalBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.intervalPreset = btn.getAttribute('data-interval') || '15';
+            savePreferences();
+            syncControlsUI();
+            rescheduleIfRunning();
+          });
+        });
+
+        // Custom interval input
+        el.customMinutesInput.addEventListener('change', () => {
+          state.customMinutes = clampMinutes(el.customMinutesInput.value);
+          el.customMinutesInput.value = state.customMinutes;
+          savePreferences();
+          syncControlsUI();
+          rescheduleIfRunning();
+        });
+
+        // Alignment mode buttons
+        el.btnAlignClock.addEventListener('click', () => {
+          state.alignMode = 'clock';
+          savePreferences();
+          syncControlsUI();
+          rescheduleIfRunning();
+        });
+        el.btnAlignRelative.addEventListener('click', () => {
+          state.alignMode = 'relative';
+          if (state.isRunning) state.startTimestamp = Date.now();
+          savePreferences();
+          syncControlsUI();
+          rescheduleIfRunning();
+        });
+
+        // Speak on Start toggle
+        el.chkSpeakOnStart.addEventListener('change', () => {
+          state.speakOnStart = el.chkSpeakOnStart.checked;
+          savePreferences();
+        });
+
+        // Auto-Stop toggle & time picker
+        el.chkAutoStop.addEventListener('change', () => {
+          state.autoStopEnabled = el.chkAutoStop.checked;
+          if (state.isRunning) {
+            state.autoStopTargetTs = state.autoStopEnabled ? computeAutoStopTimestamp(Date.now()) : null;
+          }
+          savePreferences();
+          updateAutoStopHelperUI();
+          tickLoop();
+        });
+
+        el.inputStopTime.addEventListener('change', () => {
+          if (el.inputStopTime.value) {
+            state.autoStopTimeStr = el.inputStopTime.value;
+            if (state.isRunning && state.autoStopEnabled) {
+              state.autoStopTargetTs = computeAutoStopTimestamp(Date.now());
+            }
+            savePreferences();
+            updateAutoStopHelperUI();
+            tickLoop();
+          }
+        });
+
+        // Voice selector, Volume & Speed
+        el.selectVoice.addEventListener('change', () => {
+          state.voiceURI = el.selectVoice.value;
+          savePreferences();
+        });
+
+        el.rangeVolume.addEventListener('input', () => {
+          state.volume = parseFloat(el.rangeVolume.value);
+          el.valVolume.textContent = `${Math.round(state.volume * 100)}%`;
+          savePreferences();
+        });
+
+        el.rangeRate.addEventListener('input', () => {
+          state.rate = parseFloat(el.rangeRate.value);
+          el.valRate.textContent = `${state.rate.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}x`;
+          savePreferences();
+        });
+
+        // Reliability toggles
+        el.chkPreChime.addEventListener('change', () => {
+          state.preChime = el.chkPreChime.checked;
+          savePreferences();
+        });
+
+        el.chkWakeLock.addEventListener('change', () => {
+          state.wakeLockEnabled = el.chkWakeLock.checked;
+          savePreferences();
+          if (state.isRunning) {
+            if (state.wakeLockEnabled) requestScreenWakeLock();
+            else releaseScreenWakeLock();
+          }
+        });
+
+        el.chkBgAudio.addEventListener('change', () => {
+          state.bgAudioEnabled = el.chkBgAudio.checked;
+          savePreferences();
+          if (state.isRunning) {
+            if (state.bgAudioEnabled) startBackgroundAudioKeepAlive();
+            else stopBackgroundAudioKeepAlive();
+          }
+        });
+      }
+
+      /* ---------------------------------------------------------
+         12. INITIALIZATION
+         --------------------------------------------------------- */
+      function init() {
+        loadPreferences();
+
+        if (!('wakeLock' in navigator) || !window.isSecureContext) {
+          updateWakeLockBadge('unsupported');
+        } else {
+          updateWakeLockBadge('standby');
+        }
+
+        if ('speechSynthesis' in window) {
+          populateVoices();
+          window.speechSynthesis.onvoiceschanged = populateVoices;
+        }
+
+        bindEvents();
+        syncControlsUI();
+        tickLoop();
+
+        // Drift-free 500ms system-clock check
+        setInterval(tickLoop, 500);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

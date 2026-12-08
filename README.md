@@ -1,36 +1,34 @@
 # Speaking Clock & Time Announcer
 
-**Version:** `v1.0.0`
+**Version:** `v1.1.0` | **Last Modified:** `08/12/2026`
 
-A modern, mobile-first, single-file HTML5 web applet that speaks the current time of day at user-selected intervals. Designed for Android browsers (including Brave and Chromium-based browsers) with a clean dark-mode alarm clock aesthetic.
-
----
+A compact, single-screen, offline-capable HTML5 web application that announces the current time of day at user-selected intervals. Built specifically for Android browsers (Brave / Chromium) and Home Screen standalone installation with zero external CDN dependencies.
 
 ## Features
 
-- **Crisp Spoken Time Only:** Announces only the current time of day (e.g., `8:30 PM` or `20:30`) using the device's built-in Web Speech API (`window.speechSynthesis`)—works offline with no external APIs.
-- **Flexible Repeat Intervals:** Quick-select presets (`1m`, `5m`, `10m`, `15m`, `30m`, `60m`) plus a custom interval option (`1`–`720` minutes).
-- **Clock-Aligned or Relative Timing:**
-  - **Clock-Aligned (Default):** Announces on clean wall-clock marks (such as `:00`, `:15`, `:30`, `:45`).
-  - **From Start Tap:** Repeats strictly every *N* minutes from when you tap **Start**.
-- **Auto-Stop At Time:** Automatically stops announcements (and releases the screen wake lock) at a chosen time of day, with automatic next-day wrap-around.
-- **Screen Wake Lock & OLED Nightstand Dim Mode:** Uses the Screen Wake Lock API over HTTPS to keep Android from suspending speech timers, paired with a pure `#000000` OLED Dim Mode (with subtle pixel shifting) to save battery and minimize light.
-- **Bluetooth Wake Pre-Chime:** Optional soft Web Audio tone `0.45s` before speaking so wireless earbuds/speakers wake from idle without clipping the beginning of the announcement.
-- **Zero Dependencies / Privacy-First:** Runs entirely locally in the browser with settings saved in `localStorage`. No tracking, analytics, or external audio files.
+* **Single-Screen Compact Alarm UI:** Fits comfortably on standard Android phone screens without scrolling, featuring a crisp tabular-numeral digital clock and modern dark slate styling (`#0b0f19`).
+* **Offline & Standalone PWA Ready:** Pure embedded CSS and vanilla JavaScript with an inline SVG icon and dynamically attached Web App Manifest—launches full-screen when added to the Android Home Screen via Brave.
+* **Smart Repeat Intervals (`5m`, `10m`, `15m`, `Xm`):** Quick-select presets plus a remembered 4th custom slot (`Xm`, defaulting to `30m`) with an inline `[-]` / `[+]` adjuster and optional **Clock-aligned** timing.
+* **Flexible Auto-Stop (`Off` | `Duration` | `At Time`):**
+  * **Duration:** Stop automatically after `30m`, `1h`, `2h`, or a remembered custom duration (`45m` default, `5`–`1440` min).
+  * **At Time:** Stop at a specific wall-clock time (automatically rolling over to tomorrow if the chosen time has passed).
+* **Auto-Dim OLED Mode (On by Default):** Automatically enters a pure `#000000` low-glare nightstand screen when started, complete with subtle every-minute pixel shifting and dedicated `Exit Dim` / `Stop Announcer` controls.
+* **Full `localStorage` Persistence:** Remembers interval presets, custom `Xm` values, Auto-Stop mode/durations, 12h/24h format, toggles, voice, and speech rate across browser restarts.
+* **Bluetooth Pre-Speech Chime & Screen Wake Lock:** Gentle 120ms Web Audio chime wakes wireless earbuds 450ms before speech so words aren't clipped, while the Screen Wake Lock API keeps Android awake over HTTPS.
 
----
+## Android & Brave Home Screen Setup
 
-## Usage Tips for Android & Brave
-
-1. **Host over HTTPS (such as GitHub Pages):** The browser's **Screen Wake Lock API** requires a secure `https://` connection. Opening a raw local `.html` file from file storage disables Wake Lock.
-2. **Keep Brave On-Screen (or use Dim Mode):** Android suspends background browser tabs when the phone screen is locked. Keep Brave visible on-screen with **Keep Screen Awake** enabled, and tap **Dim Mode** for a dark nightstand screen.
-3. **Check Media Volume:** Web speech uses Android's **Media volume** channel rather than Alarm volume.
-4. **Install as Home Screen App (Optional):** Open the hosted URL in Brave, tap the **Brave menu (⋮)** → **Add to Home screen** to launch it like a standalone full-screen app.
-5. **Experimental Background Play (Optional):** If you briefly switch apps, enabling Brave's *Settings → Media → Background play* alongside the applet's **Background Audio Keep-Alive** toggle helps keep timers active during short switches.
-
----
+1. Host `index.html` on GitHub Pages (`https://...`) so Android grants **Screen Wake Lock** permission.
+2. Open the URL in **Brave on Android**, tap **Test** to confirm your phone's **Media volume**, and tap **Brave menu (⋮) → Add to Home screen**.
+3. Keep the app visible on-screen (or in **Auto-Dim OLED Mode**) while running so Android does not suspend web timers.
 
 ## Changelog
 
-### `v1.0.0`
-- Initial release with Web Speech time-of-day announcements, drift-free wall-clock scheduling, Auto-Stop timer, Screen Wake Lock integration, Bluetooth pre-chime, and OLED Dim Mode.
+### `v1.1.0` (08/12/2026)
+* Redesigned into a compact single-screen layout with zero external CDN dependencies for full offline Home Screen support.
+* Enabled **Auto-Dim on Start** by default with dedicated `Exit Dim` and `Stop Announcer` actions.
+* Added remembered dynamic `Xm` custom interval button (`5m`, `10m`, `15m`, `Xm`) and **Auto-Stop Duration** presets (`30m`, `1h`, `2h`, custom) alongside `At Time` and `Off`.
+* Added complete `localStorage` persistence and inline PWA manifest attachment.
+
+### `v1.0.0` (07/12/2026)
+* Initial release with Web Speech time announcements, Screen Wake Lock, Bluetooth pre-chime, and OLED Dim Mode.

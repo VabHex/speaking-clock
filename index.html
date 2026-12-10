@@ -1,4 +1,4 @@
-<!-- Version: 1.1.0 | Last Modified: 08/12/2026 -->
+<!-- Version: 1.2.0 | Last Modified: 10/12/2026 -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="Compact offline speaking clock and periodic time announcer for Android." />
   <title>Speaking Clock</title>
-
-  <!-- Inline SVG Clock Favicon -->
+  <!-- Inline SVG Clock Favicon & Data-URI Web App Manifest -->
   <link id="faviconLink" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23131a2a'/%3E%3Ccircle cx='96' cy='96' r='62' fill='none' stroke='%2338bdf8' stroke-width='11'/%3E%3Cpath d='M96 56v42l27 17' fill='none' stroke='%236366f1' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23131a2a'/%3E%3Ccircle cx='96' cy='96' r='62' fill='none' stroke='%2338bdf8' stroke-width='11'/%3E%3Cpath d='M96 56v42l27 17' fill='none' stroke='%236366f1' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Speaking%20Clock%22%2C%22short_name%22%3A%22SpeakClock%22%2C%22description%22%3A%22Periodic%20speaking%20clock%20and%20time%20announcer%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%230b0f19%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%2520viewBox%3D'0%25200%2520512%2520512'%253E%253Crect%2520width%3D'512'%2520height%3D'512'%2520rx%3D'112'%2520fill%3D'%2523131a2a'%2F%253E%253Ccircle%2520cx%3D'256'%2520cy%3D'256'%2520r%3D'164'%2520fill%3D'none'%2520stroke%3D'%252338bdf8'%2520stroke-width%3D'28'%2F%253E%253Cpath%2520d%3D'M256%2520148v112l74%252046'%2520fill%3D'none'%2520stroke%3D'%25236366f1'%2520stroke-width%3D'28'%2520stroke-linecap%3D'round'%2520stroke-linejoin%3D'round'%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
 
   <style>
     /* =========================================================
@@ -113,10 +113,49 @@
     }
 
     .brand-title {
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: 700;
       letter-spacing: -0.01em;
       white-space: nowrap;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      background: rgba(99, 102, 241, 0.14);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe;
+      white-space: nowrap;
+    }
+
+    .help-circle-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .help-circle-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--cyan);
+      color: #ffffff;
+    }
+
+    .help-circle-btn:active {
+      transform: scale(0.93);
     }
 
     .status-badge {
@@ -264,6 +303,14 @@
       font-weight: 700;
       color: var(--cyan);
       margin-left: 3px;
+    }
+
+    .clock-date {
+      margin-top: 1px;
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--text-dim);
+      letter-spacing: 0.01em;
     }
 
     .clock-sub {
@@ -894,6 +941,59 @@
       font-size: 0.8rem;
       font-weight: 650;
     }
+
+    /* Help Modal Content Styling */
+    .help-sheet {
+      max-height: 86dvh;
+      overflow-y: auto;
+    }
+
+    .help-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .help-heading {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .help-text {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .help-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.42;
+    }
+
+    .help-list li strong {
+      color: var(--text);
+    }
+
+    .help-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.7rem;
+      background: var(--surface-elev);
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: #e2e8f0;
+    }
   </style>
 </head>
 <body>
@@ -970,6 +1070,49 @@
   </div>
 
   <!-- =========================================================
+       HELP ('?') MODAL BOTTOM-SHEET
+       ========================================================= -->
+  <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-sheet help-sheet">
+      <div class="modal-header">
+        <span id="helpModalTitle" class="modal-title">About &amp; How to Use (v1.2.0)</span>
+        <button id="btnCloseHelpX" type="button" class="icon-btn" aria-label="Close help">✕</button>
+      </div>
+
+      <div class="help-block">
+        <span class="help-heading">What It Is</span>
+        <p class="help-text">
+          A lightweight, privacy-first speaking clock that announces <strong>ONLY the current time of day</strong> at repeating intervals using your device's built-in offline voice engine (Web Speech API).
+        </p>
+      </div>
+
+      <div class="help-block">
+        <span class="help-heading">How to Use It</span>
+        <ol class="help-list">
+          <li><strong>1. Test Audio:</strong> Tap <strong>Test Voice</strong> to check your phone's Media volume and unlock audio.</li>
+          <li><strong>2. Set Interval:</strong> Pick a repeat interval (<strong>5m</strong>, <strong>10m</strong>, <strong>15m</strong>, or custom <strong>Xm</strong>) and timing mode (<strong>Clock-Aligned</strong> vs. <strong>Relative</strong>).</li>
+          <li><strong>3. Optional Controls:</strong> Set <strong>Auto-Stop</strong> (<em>Duration</em> or <em>At Time</em>) and Bluetooth <strong>Pre-Chime</strong>.</li>
+          <li><strong>4. Start:</strong> Tap <strong>Start Announcer</strong> (switches automatically into pure-black <strong>OLED Dim Mode</strong> by default to save battery).</li>
+        </ol>
+      </div>
+
+      <div class="help-block">
+        <span class="help-heading">Limitations &amp; Offline Notes</span>
+        <ul class="help-list">
+          <li><strong>• Keep Screen On &amp; Foregrounded:</strong> Android pauses background tabs and Web Speech when the screen locks or you switch apps—leave the app open in OLED Dim Mode.</li>
+          <li><strong>• Screen Wake Lock Needs HTTPS or localhost:</strong> Automatic screen keep-awake only works via <span class="help-code">https://</span> (e.g., GitHub Pages / Home Screen PWA) or <span class="help-code">http://localhost</span>, not raw <span class="help-code">file://</span> downloads.</li>
+          <li><strong>• Media Volume:</strong> Announcements play over Android's <strong>Media volume</strong> stream, not Alarm volume.</li>
+          <li><strong>• Offline Support:</strong> Works offline without internet once cached by a Service Worker (<span class="help-code">sw.js</span>) on GitHub Pages (<em>Add to Home screen</em>) or served via a local <span class="help-code">localhost</span> server, as long as browser site cache isn't cleared.</li>
+        </ul>
+      </div>
+
+      <div class="modal-footer" style="justify-content: flex-end;">
+        <button id="btnGotItHelp" type="button" class="btn-done" style="width: 100%;">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
        MAIN SINGLE-SCREEN COMPACT UI
        ========================================================= -->
   <main class="app-shell">
@@ -983,14 +1126,16 @@
           </svg>
         </div>
         <span class="brand-title">Speaking Clock</span>
+        <span class="version-badge tabular">v1.2.0</span>
+        <button id="btnOpenHelp" type="button" class="help-circle-btn" aria-label="Help and usage guide" title="Help &amp; Limitations">?</button>
+      </div>
+
+      <div class="top-actions">
         <span id="topStatusBadge" class="status-badge">
           <span id="topStatusDot" class="dot"></span>
           <span id="topStatusText">Standby</span>
         </span>
-      </div>
-
-      <div class="top-actions">
-        <button id="btnFormatToggle" type="button" class="pill-toggle tabular" title="Toggle 12-hour / 24-hour format">12h</button>
+        <button id="btnFormatToggle" type="button" class="pill-toggle tabular" title="Toggle 24-Hour Time">12h</button>
         <button id="btnOpenSettings" type="button" class="icon-btn" aria-label="Voice and Settings">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
@@ -1013,6 +1158,7 @@
         <span id="clockSec" class="clock-sec">:00</span>
         <span id="clockAmPm" class="clock-ampm">PM</span>
       </div>
+      <div id="clockDate" class="clock-date">Thu, 10 Dec 2026</div>
       <div id="clockSub" class="clock-sub tabular">Idle — Ready</div>
       <div id="clockStopSub" class="clock-stop-sub tabular"></div>
     </section>
@@ -1021,10 +1167,10 @@
     <section class="card">
       <div class="sec-head">
         <span class="sec-title">Repeat Interval</span>
-        <button id="btnClockAligned" type="button" class="mini-switch on" aria-pressed="true">
-          <span class="mini-switch-dot"></span>
-          <span>Clock-aligned</span>
-        </button>
+        <div class="seg-group" role="group" aria-label="Interval timing alignment">
+          <button type="button" class="seg-btn align-mode-btn" data-align="clock">Clock-Aligned</button>
+          <button type="button" class="seg-btn align-mode-btn" data-align="relative">Relative</button>
+        </div>
       </div>
 
       <!-- 4 Preset Buttons: 5m, 10m, 15m, Xm -->
@@ -1040,10 +1186,10 @@
 
       <!-- Collapsible Slim Custom Interval Adjuster -->
       <div id="customIntervalRow" class="custom-adjuster tabular">
-        <span class="adj-label">Custom interval:</span>
+        <span class="adj-label">Custom (1–720m):</span>
         <div class="adj-controls">
           <button id="btnIntMinus" type="button" class="step-btn" aria-label="Decrease custom minutes">−</button>
-          <input id="inputCustomInterval" type="number" min="1" max="360" value="30" inputmode="numeric" class="num-input" aria-label="Custom interval minutes" />
+          <input id="inputCustomInterval" type="number" min="1" max="720" value="30" inputmode="numeric" class="num-input" aria-label="Custom interval minutes" />
           <button id="btnIntPlus" type="button" class="step-btn" aria-label="Increase custom minutes">+</button>
           <span class="adj-label">min</span>
         </div>
@@ -1102,17 +1248,17 @@
       </button>
 
       <button id="togPreChime" type="button" class="chip-toggle on" aria-pressed="true">
-        <span>Pre-Speech Chime</span>
+        <span>Pre-Chime</span>
         <span class="chip-indicator"></span>
       </button>
 
-      <button id="togSpeakStart" type="button" class="chip-toggle on" aria-pressed="true">
-        <span>Speak on Start</span>
+      <button id="tog24Hour" type="button" class="chip-toggle" aria-pressed="false">
+        <span>24-Hour Time</span>
         <span class="chip-indicator"></span>
       </button>
 
       <button id="btnDimNow" type="button" class="chip-action">
-        <span>Dim Screen Now</span>
+        <span>Dim</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
@@ -1127,7 +1273,7 @@
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
           </svg>
-          <span>Test</span>
+          <span>Test Voice</span>
         </button>
 
         <button id="btnStartStop" type="button" class="btn-primary">
@@ -1143,7 +1289,7 @@
 
       <footer class="footer-line tabular">
         <span id="footerWakeNote" class="footer-note">Keep screen on while running • Wake Lock ready</span>
-        <span>v1.1.0 (08/12/2026)</span>
+        <span id="footerVerNote">v1.2.0</span>
       </footer>
     </div>
 
@@ -1157,34 +1303,17 @@
       'use strict';
 
       /* ---------------------------------------------------------
-         1. DYNAMIC INLINE PWA WEB APP MANIFEST (Android Standalone)
+         1. SILENT OFFLINE SERVICE WORKER REGISTRATION (PWA)
          --------------------------------------------------------- */
-      (function attachInlineManifest() {
-        try {
-          const svgIcon = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23131a2a'/%3E%3Ccircle cx='256' cy='256' r='164' fill='none' stroke='%2338bdf8' stroke-width='28'/%3E%3Cpath d='M256 148v112l74 46' fill='none' stroke='%236366f1' stroke-width='28' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
-          const manifestObj = {
-            name: 'Speaking Clock',
-            short_name: 'SpeakClock',
-            description: 'Periodic speaking clock and time announcer',
-            start_url: './',
-            display: 'standalone',
-            orientation: 'portrait',
-            background_color: '#000000',
-            theme_color: '#0b0f19',
-            icons: [
-              { src: svgIcon, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-              { src: svgIcon, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-            ]
-          };
-          const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-          const link = document.createElement('link');
-          link.rel = 'manifest';
-          link.href = URL.createObjectURL(blob);
-          document.head.appendChild(link);
-        } catch (e) {
-          /* Ignore manifest errors in restricted preview frames */
-        }
-      })();
+      let swReady = false;
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js')
+          .then(() => {
+            swReady = true;
+            refreshStatusBadges();
+          })
+          .catch(() => {});
+      }
 
       /* ---------------------------------------------------------
          2. PERSISTENT SETTINGS & RUNTIME STATE
@@ -1244,8 +1373,8 @@
           if (!raw) return;
           const data = JSON.parse(raw);
 
-          settings.customIntervalMinutes = clampInt(data.customIntervalMinutes, 1, 360, DEFAULTS.customIntervalMinutes);
-          settings.intervalMinutes = clampInt(data.intervalMinutes, 1, 360, DEFAULTS.intervalMinutes);
+          settings.customIntervalMinutes = clampInt(data.customIntervalMinutes, 1, 720, DEFAULTS.customIntervalMinutes);
+          settings.intervalMinutes = clampInt(data.intervalMinutes, 1, 720, DEFAULTS.intervalMinutes);
 
           if (typeof data.intervalCustomActive === 'boolean') {
             settings.intervalCustomActive = data.intervalCustomActive;
@@ -1304,6 +1433,7 @@
         topStatusText: document.getElementById('topStatusText'),
         btnFormatToggle: document.getElementById('btnFormatToggle'),
         btnOpenSettings: document.getElementById('btnOpenSettings'),
+        btnOpenHelp: document.getElementById('btnOpenHelp'),
 
         toastBox: document.getElementById('toastBox'),
         toastText: document.getElementById('toastText'),
@@ -1312,10 +1442,11 @@
         clockHM: document.getElementById('clockHM'),
         clockSec: document.getElementById('clockSec'),
         clockAmPm: document.getElementById('clockAmPm'),
+        clockDate: document.getElementById('clockDate'),
         clockSub: document.getElementById('clockSub'),
         clockStopSub: document.getElementById('clockStopSub'),
 
-        btnClockAligned: document.getElementById('btnClockAligned'),
+        alignModeBtns: document.querySelectorAll('.align-mode-btn'),
         intBtns: document.querySelectorAll('.int-btn'),
         lblCustomInterval: document.getElementById('lblCustomInterval'),
         customIntervalRow: document.getElementById('customIntervalRow'),
@@ -1338,7 +1469,7 @@
 
         togAutoDim: document.getElementById('togAutoDim'),
         togPreChime: document.getElementById('togPreChime'),
-        togSpeakStart: document.getElementById('togSpeakStart'),
+        tog24Hour: document.getElementById('tog24Hour'),
         btnDimNow: document.getElementById('btnDimNow'),
 
         btnTestSpeech: document.getElementById('btnTestSpeech'),
@@ -1347,6 +1478,7 @@
         iconStop: document.getElementById('iconStop'),
         lblStartStop: document.getElementById('lblStartStop'),
         footerWakeNote: document.getElementById('footerWakeNote'),
+        footerVerNote: document.getElementById('footerVerNote'),
 
         oledOverlay: document.getElementById('oledOverlay'),
         oledShiftBox: document.getElementById('oledShiftBox'),
@@ -1364,7 +1496,11 @@
         btnResetDefaults: document.getElementById('btnResetDefaults'),
         voiceSelect: document.getElementById('voiceSelect'),
         rateRange: document.getElementById('rateRange'),
-        rateValLabel: document.getElementById('rateValLabel')
+        rateValLabel: document.getElementById('rateValLabel'),
+
+        helpModal: document.getElementById('helpModal'),
+        btnCloseHelpX: document.getElementById('btnCloseHelpX'),
+        btnGotItHelp: document.getElementById('btnGotItHelp')
       };
 
       /* ---------------------------------------------------------
@@ -1717,10 +1853,19 @@
         const nowMs = Date.now();
         const now = new Date(nowMs);
 
-        // Live Clock Digits
+        // Live Clock Digits & Date
         const h24 = now.getHours();
         const mStr = pad2(now.getMinutes());
         const sStr = ':' + pad2(now.getSeconds());
+
+        if (dom.clockDate) {
+          dom.clockDate.textContent = now.toLocaleDateString(undefined, {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          });
+        }
 
         if (settings.use24Hour) {
           const hm = `${pad2(h24)}:${mStr}`;
@@ -1816,19 +1961,24 @@
          11. UI RENDERING & EVENT BINDING
          --------------------------------------------------------- */
       function refreshStatusBadges() {
+        const offlineLabel = swReady ? ' • Offline Ready' : (!navigator.onLine ? ' • Offline' : '');
+        if (dom.footerVerNote) {
+          dom.footerVerNote.textContent = `v1.2.0${offlineLabel}`;
+        }
+
         if (runtime.running) {
           if (runtime.wakeLockActive) {
             dom.topStatusBadge.className = 'status-badge active';
             dom.topStatusDot.className = 'dot pulse';
-            dom.topStatusText.textContent = 'Active • Awake';
-            dom.footerWakeNote.textContent = 'Wake Lock active • Keep Brave on screen';
+            dom.topStatusText.textContent = 'Awake';
+            dom.footerWakeNote.textContent = 'Wake Lock active • Leave open on screen';
             dom.oledWakeText.textContent = 'Wake Lock Active';
           } else {
             dom.topStatusBadge.className = 'status-badge warn';
             dom.topStatusDot.className = 'dot pulse';
             dom.topStatusText.textContent = 'Running';
-            dom.footerWakeNote.textContent = 'Manual Screen-On required (HTTPS needed for Wake Lock)';
-            dom.oledWakeText.textContent = 'Manual Screen-On Required';
+            dom.footerWakeNote.textContent = 'Keep screen on (HTTPS/localhost needed for Wake Lock)';
+            dom.oledWakeText.textContent = 'Keep Screen On Manually';
           }
         } else {
           dom.topStatusBadge.className = 'status-badge';
@@ -1836,23 +1986,27 @@
           dom.topStatusText.textContent = 'Standby';
           dom.footerWakeNote.textContent = runtime.wakeLockSupported
             ? 'Keep screen on while running • Wake Lock ready'
-            : 'Keep screen on while running • HTTPS enables Wake Lock';
+            : 'Keep screen on • HTTPS/localhost enables Wake Lock';
           dom.oledWakeText.textContent = runtime.wakeLockActive
             ? 'Wake Lock Active'
-            : 'Manual Screen-On Required';
+            : 'Keep Screen On Manually';
         }
       }
 
       function renderUI() {
-        // 12h / 24h button
+        // 12h / 24h header pill + 24-Hour Time quick toggle
         dom.btnFormatToggle.textContent = settings.use24Hour ? '24h' : '12h';
+        dom.tog24Hour.classList.toggle('on', settings.use24Hour);
+        dom.tog24Hour.setAttribute('aria-pressed', String(settings.use24Hour));
 
-        // Clock-aligned pill
-        dom.btnClockAligned.classList.toggle('on', settings.clockAligned);
-        dom.btnClockAligned.setAttribute('aria-pressed', String(settings.clockAligned));
+        // Clock-Aligned vs Relative segmented toggle
+        dom.alignModeBtns.forEach((btn) => {
+          const isClock = btn.getAttribute('data-align') === 'clock';
+          btn.classList.toggle('selected', isClock === settings.clockAligned);
+        });
 
         // Repeat Interval 4 buttons + collapsible custom row
-        dom.lblCustomInterval.textContent = `${settings.customIntervalMinutes}m`;
+        dom.lblCustomInterval.textContent = formatDurationChip(settings.customIntervalMinutes);
         dom.inputCustomInterval.value = settings.customIntervalMinutes;
 
         dom.intBtns.forEach((btn) => {
@@ -1890,15 +2044,12 @@
         // Auto-Stop Clock Time input
         dom.inputStopClock.value = settings.autoStopClockTime;
 
-        // 2x2 Quick Toggles
+        // Quick Toggles
         dom.togAutoDim.classList.toggle('on', settings.autoDimOnStart);
         dom.togAutoDim.setAttribute('aria-pressed', String(settings.autoDimOnStart));
 
         dom.togPreChime.classList.toggle('on', settings.preChime);
         dom.togPreChime.setAttribute('aria-pressed', String(settings.preChime));
-
-        dom.togSpeakStart.classList.toggle('on', settings.speakOnStart);
-        dom.togSpeakStart.setAttribute('aria-pressed', String(settings.speakOnStart));
 
         // Speech Rate in Modal
         dom.rateRange.value = settings.speechRate;
@@ -1933,7 +2084,7 @@
       }
 
       function updateCustomIntervalValue(newVal) {
-        const clamped = clampInt(newVal, 1, 360, settings.customIntervalMinutes);
+        const clamped = clampInt(newVal, 1, 720, settings.customIntervalMinutes);
         settings.customIntervalMinutes = clamped;
         settings.intervalMinutes = clamped;
         settings.intervalCustomActive = true;
@@ -1955,20 +2106,25 @@
       function bindEvents() {
         dom.btnDismissToast.addEventListener('click', () => dom.toastBox.classList.remove('show'));
 
-        // 12h / 24h toggle
-        dom.btnFormatToggle.addEventListener('click', () => {
+        const toggle24h = () => {
           settings.use24Hour = !settings.use24Hour;
           saveSettings();
           renderUI();
           updateClockTick();
-        });
+        };
 
-        // Clock-aligned toggle
-        dom.btnClockAligned.addEventListener('click', () => {
-          settings.clockAligned = !settings.clockAligned;
-          saveSettings();
-          renderUI();
-          rescheduleActiveInterval();
+        // 12h / 24h toggle (both header pill and 24-Hour Time quick toggle)
+        dom.btnFormatToggle.addEventListener('click', toggle24h);
+        dom.tog24Hour.addEventListener('click', toggle24h);
+
+        // Clock-Aligned vs Relative segmented buttons
+        dom.alignModeBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            settings.clockAligned = btn.getAttribute('data-align') === 'clock';
+            saveSettings();
+            renderUI();
+            rescheduleActiveInterval();
+          });
         });
 
         // Repeat Interval Preset Buttons (5m, 10m, 15m, Xm)
@@ -1988,7 +2144,7 @@
           });
         });
 
-        // Custom Interval Stepper & Numeric Input
+        // Custom Interval Stepper & Numeric Input (1-720 min)
         dom.btnIntMinus.addEventListener('click', () => {
           const step = settings.customIntervalMinutes > 10 ? 5 : 1;
           updateCustomIntervalValue(settings.customIntervalMinutes - step);
@@ -1999,10 +2155,10 @@
         });
         dom.inputCustomInterval.addEventListener('input', () => {
           const v = parseInt(dom.inputCustomInterval.value, 10);
-          if (!isNaN(v) && v >= 1 && v <= 360) {
+          if (!isNaN(v) && v >= 1 && v <= 720) {
             settings.customIntervalMinutes = v;
             settings.intervalMinutes = v;
-            dom.lblCustomInterval.textContent = `${v}m`;
+            dom.lblCustomInterval.textContent = formatDurationChip(v);
             saveSettings();
             rescheduleActiveInterval();
           }
@@ -2077,15 +2233,15 @@
           saveSettings();
           renderUI();
         });
-
-        dom.togPreChime.addEventListener('click', () => {
-          settings.preChime = !settings.preChime;
+        // Quick Toggles
+        dom.togAutoDim.addEventListener('click', () => {
+          settings.autoDimOnStart = !settings.autoDimOnStart;
           saveSettings();
           renderUI();
         });
 
-        dom.togSpeakStart.addEventListener('click', () => {
-          settings.speakOnStart = !settings.speakOnStart;
+        dom.togPreChime.addEventListener('click', () => {
+          settings.preChime = !settings.preChime;
           saveSettings();
           renderUI();
         });
@@ -2128,6 +2284,28 @@
         dom.settingsModal.addEventListener('click', (e) => {
           if (e.target === dom.settingsModal) closeSettings();
         });
+
+        // Help ('?') Modal Sheet
+        const closeHelp = () => dom.helpModal.classList.remove('open');
+        dom.btnOpenHelp.addEventListener('click', () => {
+          dom.helpModal.classList.add('open');
+        });
+        dom.btnCloseHelpX.addEventListener('click', closeHelp);
+        dom.btnGotItHelp.addEventListener('click', closeHelp);
+        dom.helpModal.addEventListener('click', (e) => {
+          if (e.target === dom.helpModal) closeHelp();
+        });
+
+        // Escape key dismissal for modals and Dim Mode
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (dom.helpModal.classList.contains('open')) closeHelp();
+            else if (dom.settingsModal.classList.contains('open')) closeSettings();
+          }
+        });
+
+        window.addEventListener('online', refreshStatusBadges);
+        window.addEventListener('offline', refreshStatusBadges);
 
         dom.voiceSelect.addEventListener('change', () => {
           settings.voiceURI = dom.voiceSelect.value;
